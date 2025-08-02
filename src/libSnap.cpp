@@ -1,7 +1,7 @@
-#include "snap_cpp.hpp"
+#include "libSnap.hpp"
 #include <stdexcept>
 
-namespace snap_cpp {
+namespace libSnap {
 
 Header::Header(const snap_header_t& c_header) : 
     dab(static_cast<snap_hdb2_dab_t>(c_header.dab)),
@@ -164,4 +164,4 @@ uint32_t Snap::calculateCrc32(std::span<const uint8_t> data) {
     return snap_calculateCrc32(data.data(), data.size());
 }
 
-} // namespace snap_cpp
+} // namespace libSnap

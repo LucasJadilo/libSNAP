@@ -45,7 +45,7 @@ CXX := g++
 
 # 6: C++ Example
 6_TARGET    := example_cpp
-6_SRC_FILES := src/snap.c src/snap_cpp.cpp src/examples/example_cpp.cpp
+6_SRC_FILES := src/snap.c src/libSnap.cpp src/examples/example_cpp.cpp
 
 # --- Compiler and Linker Flags ---
 

@@ -1,4 +1,4 @@
-#include "snap_cpp.hpp"
+#include "libSnap.hpp"
 #include <iostream>
 #include <vector>
 #include <cstdint>
@@ -28,30 +28,30 @@ void print_hex(std::span<const uint8_t> data) {
 int main() {
     // Create a buffer for the Snap instance
     std::vector<uint8_t> buffer(256);
-    snap_cpp::Snap snap(buffer);
+    libSnap::Snap snap(buffer);
 
     // 1. Encapsulation Example
     std::cout << "--- Encapsulation Example --- " << std::endl;
     std::vector<uint8_t> my_data = {0x01, 0x02, 0x03, 0x04, 0x05};
-    snap_cpp::Header fields_header;
+    libSnap::Header fields_header;
     fields_header.dab = SNAP_HDB2_DAB_1BYTE_DEST_ADDRESS;
     fields_header.sab = SNAP_HDB2_SAB_1BYTE_SOURCE_ADDRESS;
     fields_header.pfb = SNAP_HDB2_PFB_NO_PROTOCOL_FLAGS;
     fields_header.ack = SNAP_HDB2_ACK_NOT_REQUESTED;
     fields_header.cmd = SNAP_HDB1_CMD_MODE_DISABLED;
     fields_header.edm = SNAP_HDB1_EDM_16BIT_CRC;
-    fields_header.ndb = snap_cpp::Snap::getNdbFromDataSize(my_data.size());
+    fields_header.ndb = libSnap::Snap::getNdbFromDataSize(my_data.size());
 
-    snap_cpp::Fields fields = {
+    libSnap::Fields fields = {
         .header = fields_header,
         .destAddress = 0xAA,
         .sourceAddress = 0xBB,
         .data = my_data
     };
 
-    snap_cpp::Status status = snap.encapsulate(fields);
+    libSnap::Status status = snap.encapsulate(fields);
 
-    if (status == snap_cpp::Status::Valid) {
+    if (status == libSnap::Status::Valid) {
         std::cout << "Encapsulation successful." << std::endl;
         std::cout << "Frame size: " << snap.getFrameSize() << std::endl;
         std::cout << "Frame data: ";
@@ -72,7 +72,7 @@ int main() {
 
     status = snap.decode(encoded_frame);
 
-    if (status == snap_cpp::Status::Valid) {
+    if (status == libSnap::Status::Valid) {
         std::cout << "Decoding successful." << std::endl;
 
         auto header = snap.getHeader();
@@ -111,7 +111,7 @@ int main() {
     // 3. CRC Calculation Example
     std::cout << "\n--- CRC Calculation Example --- " << std::endl;
     std::vector<uint8_t> crc_data = {'t', 'e', 's', 't'};
-    uint16_t crc = snap_cpp::Snap::calculateCrc16(crc_data);
+    uint16_t crc = libSnap::Snap::calculateCrc16(crc_data);
     std::cout << "CRC-16 for 'test' is: 0x" << std::hex << crc << std::dec << std::endl;
 
     return 0;

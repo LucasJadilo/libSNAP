@@ -6,7 +6,7 @@
 #include <optional>
 #include <span>
 
-namespace snap_cpp {
+namespace libSnap {
 
 /**
  * @brief C++ wrapper for the snap_status_t enum.
@@ -219,4 +219,4 @@ private:
 	snap_frame_t frame_;
 };
 
-} // namespace snap_cpp
+} // namespace libSnap
