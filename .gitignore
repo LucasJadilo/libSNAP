@@ -1,0 +1,42 @@
+# .gitignore for C/C++ projects built with Make
+
+# --- Build artifacts ---
+# Ignore the entire build directory created by the makefile.
+/build/
+
+# --- Executables ---
+# Ignore all files in the binary output directory.
+/build/bin/
+
+# --- Object and Dependency Files ---
+# Ignore all object files and dependency files.
+*.o
+*.d
+
+# --- Common Editor/IDE files ---
+# Visual Studio Code
+.vscode/
+# Vim
+*.swp
+*.swo
+*~
+# CLion
+.idea/
+# Eclipse
+.cproject
+.project
+.settings/
+
+# --- OS-specific files ---
+# macOS
+.DS_Store
+# Windows
+Thumbs.db
+Desktop.ini
+
+# --- Miscellaneous ---
+# Ignore compiled executables that might be created in the root directory
+*.exe
+*.out
+a.out
+

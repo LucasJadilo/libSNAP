@@ -182,3 +182,8 @@ $(BIN_DIR)/$(8_TARGET)$(TARGET_EXTENSION): $(8_OBJS)
 clean:
 	rm -rf $(BUILD_DIR)
 
+.PHONY: run-format-all
+run-format-all:
+	@echo "Formatting all C/C++ source and header files..."
+	@find src/ test/ -type f \( -name "*.cpp" -o -name "*.c" -o -name "*.hpp" -o -name "*.h" \) -print0 | xargs -0 clang-format -i
+
