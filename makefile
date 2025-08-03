@@ -10,13 +10,15 @@
 ENABLE_TARGETS := 1 2 3 4 5 6 7 8
 
 # Include directories
-# Assuming SnapBuilder.hpp/cpp and PacketFinder.hpp/cpp are in 'src/'
 INC_DIRS := src test/unity
 
-# Build directories
+# Build and Documentation directories
 BUILD_DIR := build
 BIN_DIR   := $(BUILD_DIR)/bin
 OBJ_DIR   := $(BUILD_DIR)/obj
+DOC_DIR   := doc/doxygen
+HTML_DIR  := $(DOC_DIR)/html
+DOXYFILE  := $(DOC_DIR)/doxyfile
 
 # Compilers
 CC  := gcc
@@ -67,18 +69,13 @@ CPPFLAGS += -D SNAP_SIZE_USER_HASH=3
 CPPFLAGS += -D SNAP_CRC8_TABLE
 CPPFLAGS += -D SNAP_CRC16_TABLE
 CPPFLAGS += -D SNAP_CRC32_TABLE
-# The following flags are commented out to fix the linker error.
-# By default, we will use the weak-symbol implementation of user-defined functions.
-# ---
-# Uncomment to disable weak symbols if your compiler doesn't support them.
-# CPPFLAGS += -D SNAP_DISABLE_WEAK
-# ---
-# Uncomment AND provide your own snap_calculateUserHash() implementation to use a custom hash.
-# CPPFLAGS += -D SNAP_OVERRIDE_USER_HASH
 
-
-# C compiler flags
-CFLAGS := -c -std=c99 -O2 -fdata-sections -ffunction-sections -Wall -Wextra -Wpedantic -Werror
+# C compiler flags (from old makefile for stricter checking)
+CFLAGS := -c -std=c99 -O2 -fdata-sections -ffunction-sections -Werror
+CFLAGS += -Wall -Wextra -Wpedantic -Wcast-align -Wpointer-arith -Wswitch-default
+CFLAGS += -Wshadow -Wdouble-promotion -Wformat=2 -Wformat-truncation -Wconversion
+CFLAGS += -Wundef -Wunused-macros -Wunreachable-code -Wno-unknown-pragmas
+CFLAGS += -Wold-style-definition -Wstrict-prototypes -Werror=implicit-function-declaration
 
 # C++ compiler flags
 CXXFLAGS := -c -std=c++20 -O2 -fdata-sections -ffunction-sections -Wall -Wextra -Wpedantic -Werror
@@ -91,8 +88,12 @@ LDFLAGS := -Wl,--gc-sections
 # Set target extension based on OS
 ifeq ($(OS),Windows_NT)
     TARGET_EXTENSION := .exe
+    OPENDOC := cd $(HTML_DIR) & start index.html
+    CLEANDOC := del /q $(subst /,\,$(DOC_DIR)/*.chm) 1>nul 2>nul & rmdir /s /q $(subst /,\,$(HTML_DIR)) 1>nul 2>nul || rem
 else
     TARGET_EXTENSION :=
+    OPENDOC := firefox ${PWD}/$(HTML_DIR)/index.html
+    CLEANDOC := rm -rf $(HTML_DIR) $(DOC_DIR)/*.chm
 endif
 
 # Generate object file paths for each target
@@ -117,15 +118,30 @@ DEP_FILES := $(ALL_OBJS:.o=.d)
 .PHONY: all
 all: $(foreach target,$(ENABLE_TARGETS),$(BIN_DIR)/$($(target)_TARGET)$(TARGET_EXTENSION))
 
-.PHONY: run_example_cpp
+# --- Run Targets ---
+.PHONY: run_test run_example1 run_example2 run_example3 run_example4 run_example_cpp run_builder run_finder
+
+run_test: $(BIN_DIR)/$(1_TARGET)$(TARGET_EXTENSION)
+	@./$^
+
+run_example1: $(BIN_DIR)/$(2_TARGET)$(TARGET_EXTENSION)
+	@./$^
+
+run_example2: $(BIN_DIR)/$(3_TARGET)$(TARGET_EXTENSION)
+	@./$^
+
+run_example3: $(BIN_DIR)/$(4_TARGET)$(TARGET_EXTENSION)
+	@./$^
+
+run_example4: $(BIN_DIR)/$(5_TARGET)$(TARGET_EXTENSION)
+	@./$^
+
 run_example_cpp: $(BIN_DIR)/$(6_TARGET)$(TARGET_EXTENSION)
 	@./$^
 
-.PHONY: run_builder
 run_builder: $(BIN_DIR)/$(7_TARGET)$(TARGET_EXTENSION)
 	@./$^
 
-.PHONY: run_finder
 run_finder: $(BIN_DIR)/$(8_TARGET)$(TARGET_EXTENSION)
 	@./$^
 
@@ -174,16 +190,50 @@ $(BIN_DIR)/$(8_TARGET)$(TARGET_EXTENSION): $(8_OBJS)
 	$(CXX) $(LDFLAGS) -o $@ $^
 
 
-# --- Housekeeping ---
+# --- Housekeeping & Documentation ---
 
 -include $(DEP_FILES)
 
 .PHONY: clean
 clean:
-	rm -rf $(BUILD_DIR)
+	@echo "Cleaning build directory..."
+	@rm -rf $(BUILD_DIR)
 
 .PHONY: run-format-all
 run-format-all:
 	@echo "Formatting all C/C++ source and header files..."
 	@find src/ test/ -type f \( -name "*.cpp" -o -name "*.c" -o -name "*.hpp" -o -name "*.h" \) -print0 | xargs -0 clang-format -i
+
+.PHONY: doc
+doc:
+	@echo "Generating Doxygen documentation..."
+	@# Create a temporary, corrected Doxyfile to work around environment issues.
+	@# This will fix paths, disable problematic options, and check for Graphviz.
+	@# 1. Correct INPUT path from ../src to src
+	@# 2. Disable HTML Help generation
+	@# 3. Clear any hardcoded DOT_PATH (often wrong on different OS)
+	@sed -e 's|^INCLUDE_PATH\s*=\s*../src|INCLUDE_PATH = src|' \
+	    -e 's|^GENERATE_HTMLHELP\s*=\s*YES|GENERATE_HTMLHELP = NO|' \
+	    -e 's|^DOT_PATH\s*=.*|DOT_PATH =|' \
+	    $(DOXYFILE) > $(DOXYFILE).tmp
+
+	@# 4. Conditionally disable DOT graph generation if 'dot' command is not found
+	@if ! hash dot 2>/dev/null; then \
+		echo "Warning: 'dot' (from Graphviz) not found. Disabling call graphs."; \
+		echo "HAVE_DOT = NO" >> $(DOXYFILE).tmp; \
+	fi
+
+	@# Run doxygen with the temporary config and then clean up
+	@doxygen $(DOXYFILE).tmp
+	@rm -f $(DOXYFILE).tmp
+
+.PHONY: open-doc
+open-doc: doc
+	@echo "Opening documentation in browser..."
+	@$(OPENDOC)
+
+.PHONY: clean-doc
+clean-doc:
+	@echo "Cleaning documentation files..."
+	@$(CLEANDOC)
 
