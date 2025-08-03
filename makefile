@@ -7,9 +7,10 @@
 # --- Configuration ---
 
 # Targets to build. Corresponds to the numbered configurations below.
-ENABLE_TARGETS := 1 2 3 4 5 6
+ENABLE_TARGETS := 1 2 3 4 5 6 7 8
 
 # Include directories
+# Assuming SnapBuilder.hpp/cpp and PacketFinder.hpp/cpp are in 'src/'
 INC_DIRS := src test/unity
 
 # Build directories
@@ -43,9 +44,18 @@ CXX := g++
 5_TARGET    := example4
 5_SRC_FILES := src/snap.c src/examples/example4.c
 
-# 6: C++ Example
+# 6: Original C++ Example
 6_TARGET    := example_cpp
 6_SRC_FILES := src/snap.c src/libSnap.cpp src/examples/example_cpp.cpp
+
+# 7: SnapBuilder C++ Example
+7_TARGET    := example_builder
+7_SRC_FILES := src/snap.c src/libSnap.cpp src/SnapBuilder.cpp src/examples/example_builder.cpp
+
+# 8: PacketFinder C++ Example
+8_TARGET    := example_finder
+8_SRC_FILES := src/snap.c src/libSnap.cpp src/PacketFinder.cpp src/examples/example_finder.cpp
+
 
 # --- Compiler and Linker Flags ---
 
@@ -57,8 +67,15 @@ CPPFLAGS += -D SNAP_SIZE_USER_HASH=3
 CPPFLAGS += -D SNAP_CRC8_TABLE
 CPPFLAGS += -D SNAP_CRC16_TABLE
 CPPFLAGS += -D SNAP_CRC32_TABLE
-CPPFLAGS += -D SNAP_DISABLE_WEAK
-CPPFLAGS += -D SNAP_OVERRIDE_USER_HASH
+# The following flags are commented out to fix the linker error.
+# By default, we will use the weak-symbol implementation of user-defined functions.
+# ---
+# Uncomment to disable weak symbols if your compiler doesn't support them.
+# CPPFLAGS += -D SNAP_DISABLE_WEAK
+# ---
+# Uncomment AND provide your own snap_calculateUserHash() implementation to use a custom hash.
+# CPPFLAGS += -D SNAP_OVERRIDE_USER_HASH
+
 
 # C compiler flags
 CFLAGS := -c -std=c99 -O2 -fdata-sections -ffunction-sections -Wall -Wextra -Wpedantic -Werror
@@ -86,9 +103,13 @@ endif
 5_OBJS := $(patsubst %.c,$(OBJ_DIR)/%.o,$(filter %.c,$(5_SRC_FILES)))
 6_OBJS := $(patsubst %.c,$(OBJ_DIR)/%.o,$(filter %.c,$(6_SRC_FILES))) \
           $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(filter %.cpp,$(6_SRC_FILES)))
+7_OBJS := $(patsubst %.c,$(OBJ_DIR)/%.o,$(filter %.c,$(7_SRC_FILES))) \
+          $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(filter %.cpp,$(7_SRC_FILES)))
+8_OBJS := $(patsubst %.c,$(OBJ_DIR)/%.o,$(filter %.c,$(8_SRC_FILES))) \
+          $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(filter %.cpp,$(8_SRC_FILES)))
 
 # Generate dependency file paths
-ALL_OBJS  := $(1_OBJS) $(2_OBJS) $(3_OBJS) $(4_OBJS) $(5_OBJS) $(6_OBJS)
+ALL_OBJS  := $(1_OBJS) $(2_OBJS) $(3_OBJS) $(4_OBJS) $(5_OBJS) $(6_OBJS) $(7_OBJS) $(8_OBJS)
 DEP_FILES := $(ALL_OBJS:.o=.d)
 
 # --- Main Targets ---
@@ -98,6 +119,14 @@ all: $(foreach target,$(ENABLE_TARGETS),$(BIN_DIR)/$($(target)_TARGET)$(TARGET_E
 
 .PHONY: run_example_cpp
 run_example_cpp: $(BIN_DIR)/$(6_TARGET)$(TARGET_EXTENSION)
+	@./$^
+
+.PHONY: run_builder
+run_builder: $(BIN_DIR)/$(7_TARGET)$(TARGET_EXTENSION)
+	@./$^
+
+.PHONY: run_finder
+run_finder: $(BIN_DIR)/$(8_TARGET)$(TARGET_EXTENSION)
 	@./$^
 
 # --- Compilation Rules ---
@@ -112,7 +141,7 @@ $(OBJ_DIR)/%.o: %.cpp
 
 # --- Linking Rules (Explicit) ---
 
-$(BIN_DIR)/$(1_TARGET)$(TARGET_EXTENSION): $(1__OBJS)
+$(BIN_DIR)/$(1_TARGET)$(TARGET_EXTENSION): $(1_OBJS)
 	@mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) -o $@ $^
 
@@ -136,6 +165,15 @@ $(BIN_DIR)/$(6_TARGET)$(TARGET_EXTENSION): $(6_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(LDFLAGS) -o $@ $^
 
+$(BIN_DIR)/$(7_TARGET)$(TARGET_EXTENSION): $(7_OBJS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(LDFLAGS) -o $@ $^
+
+$(BIN_DIR)/$(8_TARGET)$(TARGET_EXTENSION): $(8_OBJS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(LDFLAGS) -o $@ $^
+
+
 # --- Housekeeping ---
 
 -include $(DEP_FILES)
@@ -143,3 +181,4 @@ $(BIN_DIR)/$(6_TARGET)$(TARGET_EXTENSION): $(6_OBJS)
 .PHONY: clean
 clean:
 	rm -rf $(BUILD_DIR)
+
