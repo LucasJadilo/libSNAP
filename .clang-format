@@ -1,0 +1,55 @@
+# .clang-format
+# Second revision, highly tailored to minimize changes to the original C/C++ codebase.
+
+Language: Cpp
+# This configuration avoids "BasedOnStyle" to prevent inheriting unwanted defaults.
+
+# --- Core Style Settings to Match Original ---
+
+# 1. Indentation and Bracing
+UseTab:             Always
+IndentWidth:        4
+TabWidth:           4
+BreakBeforeBraces:  Allman
+IndentCaseLabels:   false # Critical: 'case' is not indented within 'switch' in original code.
+
+# 2. Pointer Alignment
+# Aligns pointers to the variable name (e.g., `char *ptr;`)
+PointerAlignment:   Right
+
+# 3. Line Breaking and Wrapping
+# Disable column limit to prevent unwanted line wrapping.
+ColumnLimit:        120
+# Prevent clang-format from merging lines.
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: true
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+
+# 4. Spacing
+SpaceBeforeParens:  ControlStatements
+
+# 5. Includes
+# Preserve manual grouping of includes.
+SortIncludes:       false
+
+# --- Finer-grained Control to Reduce Diffs ---
+
+# Prevent re-alignment of assignments and declarations.
+AlignConsecutiveAssignments: false
+AlignConsecutiveDeclarations: false
+AlignTrailingComments: true
+AlignOperands:      false
+
+# Control how function arguments/parameters are packed.
+BinPackArguments:   false
+BinPackParameters:  false
+
+# Keep empty lines where they are.
+KeepEmptyLinesAtTheStartOfBlocks: true
+MaxEmptyLinesToKeep: 2
+
+# C++ Specific
+Standard:           Latest
+
